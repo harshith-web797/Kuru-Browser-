@@ -110,11 +110,11 @@ class MainActivity : ComponentActivity() {
             settings.javaScriptCanOpenWindowsAutomatically = false
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                    progress.visibility = View.VISIBLE
+                    this@MainActivity.progress.visibility = View.VISIBLE
                     if (url != null) address.setText(url)
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
-                    progress.visibility = View.GONE
+                    this@MainActivity.progress.visibility = View.GONE
                     url?.let { activeTab?.takeIf { t -> t.webView === view }?.url = it }
                     if (activeTab?.webView === view) address.setText(url ?: "")
                 }
@@ -124,8 +124,9 @@ class MainActivity : ComponentActivity() {
                     activeTab?.takeIf { it.webView === view }?.title = title ?: "New tab"
                 }
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    this@MainActivity.progress.progress = newProgress
+                    this@MainActivity.progress.visibility =
+                        if (newProgress in 1..99) View.VISIBLE else View.GONE
                 }
             }
         }
