@@ -73,7 +73,8 @@
                 android:textColor="#FFFFFF" android:textSize="24sp"/>
             <TextView android:id="@+id/tabCount" android:layout_width="match_parent"
                 android:layout_height="match_parent" android:gravity="center" android:text="1"
-                android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"\n                android:clickable="false" android:focusable="false"/>
+                android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"
+                android:clickable="false" android:focusable="false"/>
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>
