@@ -11,7 +11,7 @@
         <EditText android:id="@+id/addressBar" android:layout_width="0dp" android:layout_height="44dp"
             android:layout_weight="1" android:singleLine="true" android:hint="Search or enter address"
             android:imeOptions="actionGo" android:inputType="textUri" android:textColor="#FFFFFF"
-            android:hintTextColor="#888888" android:paddingHorizontal="14dp"
+            android:textColorHint="#888888" android:paddingHorizontal="14dp"
             android:background="@drawable/address_background" android:textSize="14sp"/>
         <TextView android:id="@+id/goButton" android:layout_width="42dp" android:layout_height="44dp"
             android:gravity="center" android:text="GO" android:textColor="#A78BFA" android:textStyle="bold"/>
