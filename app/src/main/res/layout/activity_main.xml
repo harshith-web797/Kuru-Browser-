@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#000000">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="10dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="KURU" android:textColor="#A78BFA" android:textStyle="bold" android:textSize="20sp"
+            android:paddingEnd="10dp"/>
+        <EditText android:id="@+id/addressBar" android:layout_width="0dp" android:layout_height="44dp"
+            android:layout_weight="1" android:singleLine="true" android:hint="Search or enter address"
+            android:imeOptions="actionGo" android:inputType="textUri" android:textColor="#FFFFFF"
+            android:hintTextColor="#888888" android:paddingHorizontal="14dp"
+            android:background="@drawable/address_background" android:textSize="14sp"/>
+        <TextView android:id="@+id/goButton" android:layout_width="42dp" android:layout_height="44dp"
+            android:gravity="center" android:text="GO" android:textColor="#A78BFA" android:textStyle="bold"/>
+    </LinearLayout>
+
+    <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="2dp" android:progressTint="#A78BFA"
+        android:visibility="gone"/>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/homePanel" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical"
+            android:gravity="center" android:padding="24dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="KURU" android:textColor="#A78BFA" android:textSize="38sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Browse beyond limits." android:textColor="#999999" android:textSize="14sp"
+                android:layout_marginTop="6dp" android:layout_marginBottom="34dp"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center">
+                <TextView android:id="@+id/googleShortcut" style="@style/Shortcut" android:text="Google"/>
+                <TextView android:id="@+id/youtubeShortcut" style="@style/Shortcut" android:text="YouTube"/>
+                <TextView android:id="@+id/githubShortcut" style="@style/Shortcut" android:text="GitHub"/>
+            </LinearLayout>
+        </LinearLayout>
+        <FrameLayout android:id="@+id/webHost" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/tabPanel" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:orientation="vertical"
+            android:background="#000000" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:padding="16dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Your tabs" android:textColor="#FFFFFF"
+                    android:textSize="22sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/closeTabsButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="DONE" android:textColor="#A78BFA"/>
+            </LinearLayout>
+            <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1">
+                <LinearLayout android:id="@+id/tabCards" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"/>
+            </ScrollView>
+            <TextView android:id="@+id/newTabButton" android:layout_width="match_parent"
+                android:layout_height="52dp" android:gravity="center" android:text="+  New tab"
+                android:textColor="#A78BFA" android:textSize="16sp"/>
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="58dp"
+        android:orientation="horizontal" android:gravity="center" android:background="#09090B">
+        <TextView android:id="@+id/backButton" style="@style/NavButton" android:text="‹"/>
+        <TextView android:id="@+id/forwardButton" style="@style/NavButton" android:text="›"/>
+        <TextView android:id="@+id/homeButton" style="@style/NavButton" android:text="⌂" android:textColor="#A78BFA"/>
+        <TextView android:id="@+id/refreshButton" style="@style/NavButton" android:text="↻"/>
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+            <TextView android:id="@+id/tabsButton" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:gravity="center" android:text="▢"
+                android:textColor="#FFFFFF" android:textSize="24sp"/>
+            <TextView android:id="@+id/tabCount" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:gravity="center" android:text="1"
+                android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"\n                android:clickable="false" android:focusable="false"/>
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>
