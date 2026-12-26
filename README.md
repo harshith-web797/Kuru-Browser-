@@ -2,6 +2,9 @@
 
 A fresh Android Studio project for Kuru Browser.
 
+## 📥 Download
+Get the latest Android APK from the [Releases page](https://github.com/harshith-web797/Kuru-Browser-/releases/tag/v1.0.0).
+
 ## Stack
 - Kotlin
 - XML Views
