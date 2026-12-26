@@ -1,21 +1,27 @@
 package com.kuru.browser
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.content.Context
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import org.json.JSONArray
+import org.json.JSONException
 
 private data class BrowserTab(
     val id: Int,
@@ -38,6 +44,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var progress: ProgressBar
     private var showingTabs = false
 
+    private val sessionPreferences by lazy {
+        getSharedPreferences("browser_session", Context.MODE_PRIVATE)
+    }
+
     private val black = Color.rgb(0, 0, 0)
     private val surface = Color.rgb(18, 18, 22)
     private val purple = Color.rgb(167, 139, 250)
@@ -46,10 +56,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = black
         window.navigationBarColor = black
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+            show(WindowInsetsCompat.Type.statusBars())
+        }
         setContentView(R.layout.activity_main)
+
+        val root = findViewById<View>(R.id.rootLayout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
 
         webHost = findViewById(R.id.webHost)
         address = findViewById(R.id.addressBar)
@@ -86,7 +108,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        createTab()
+        restoreSession(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
@@ -101,7 +123,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createTab() {
+    private fun createTab(initialUrl: String? = null, select: Boolean = true): BrowserTab {
+        lateinit var tab: BrowserTab
         val web = WebView(this).apply {
             setBackgroundColor(black)
             settings.javaScriptEnabled = true
@@ -110,31 +133,46 @@ class MainActivity : ComponentActivity() {
             settings.javaScriptCanOpenWindowsAutomatically = false
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                    progress.visibility = View.VISIBLE
-                    if (url != null) address.setText(url)
+                    if (!tabs.contains(tab)) return
+                    if (!url.isNullOrBlank()) tab.url = url
+                    saveSession()
+                    if (activeTab === tab) {
+                        this@MainActivity.progress.visibility = View.VISIBLE
+                        if (url != null) address.setText(url)
+                    }
                 }
                 override fun onPageFinished(view: WebView?, url: String?) {
-                    progress.visibility = View.GONE
-                    url?.let { activeTab?.takeIf { t -> t.webView === view }?.url = it }
-                    if (activeTab?.webView === view) address.setText(url ?: "")
+                    if (!tabs.contains(tab)) return
+                    url?.let { tab.url = it }
+                    if (activeTab === tab) {
+                        this@MainActivity.progress.visibility = View.GONE
+                        address.setText(url ?: "")
+                    }
+                    saveSession()
                 }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onReceivedTitle(view: WebView?, title: String?) {
-                    activeTab?.takeIf { it.webView === view }?.title = title ?: "New tab"
+                    if (tabs.contains(tab)) tab.title = title ?: "New tab"
                 }
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    if (activeTab === tab) {
+                        this@MainActivity.progress.progress = newProgress
+                        this@MainActivity.progress.visibility =
+                            if (newProgress in 1..99) View.VISIBLE else View.GONE
+                    }
                 }
             }
         }
-        val tab = BrowserTab(nextId++, web)
+        tab = BrowserTab(nextId++, web, url = initialUrl.orEmpty())
         tabs.add(tab)
-        switchTab(tab)
+        if (!initialUrl.isNullOrBlank()) web.loadUrl(initialUrl)
+        if (select) switchTab(tab)
+        return tab
     }
 
     private fun switchTab(tab: BrowserTab) {
+        if (!tabs.contains(tab)) return
         activeTab = tab
         webHost.removeAllViews()
         (tab.webView.parent as? ViewGroup)?.removeView(tab.webView)
@@ -143,6 +181,7 @@ class MainActivity : ComponentActivity() {
         updateTabCount()
         showBrowser()
         if (tab.url.isBlank()) showHome()
+        saveSession()
     }
 
     private fun loadAddress() {
@@ -162,6 +201,7 @@ class MainActivity : ComponentActivity() {
         activeTab?.url = url
         showBrowser()
         activeTab?.webView?.loadUrl(url)
+        saveSession()
     }
 
     private fun showHome() {
@@ -229,12 +269,19 @@ class MainActivity : ComponentActivity() {
     private fun closeTab(tab: BrowserTab) {
         val index = tabs.indexOf(tab)
         if (index < 0) return
-        tab.webView.stopLoading()
-        tab.webView.destroy()
         tabs.remove(tab)
-        if (tabs.isEmpty()) { createTab(); return }
-        if (activeTab == tab) switchTab(tabs[(index - 1).coerceAtLeast(0)])
-        else { updateTabCount(); showTabSwitcher() }
+        destroyWebView(tab.webView)
+        if (tabs.isEmpty()) {
+            createTab()
+            return
+        }
+        if (activeTab === tab) {
+            switchTab(tabs[(index - 1).coerceAtLeast(0).coerceAtMost(tabs.lastIndex)])
+        } else {
+            updateTabCount()
+            saveSession()
+            showTabSwitcher()
+        }
     }
 
     private fun closeActiveTab() { activeTab?.let { closeTab(it) } }
@@ -244,9 +291,83 @@ class MainActivity : ComponentActivity() {
         tabCount.visibility = View.VISIBLE
     }
 
+    private fun restoreSession(savedInstanceState: Bundle?) {
+        val savedUrls = savedInstanceState?.getStringArrayList(STATE_TAB_URLS)
+        val savedIndex = if (savedInstanceState != null) {
+            savedInstanceState.getInt(STATE_ACTIVE_TAB, 0)
+        } else {
+            sessionPreferences.getInt(KEY_ACTIVE_TAB, 0)
+        }
+        val urls = savedUrls ?: sessionPreferences.getString(KEY_TAB_URLS, null)?.let(::readStoredUrls).orEmpty()
+        if (urls.isEmpty()) {
+            createTab()
+            return
+        }
+        val restoredTabs = urls.map { url ->
+            val safeUrl = url.takeIf(::isRestorableUrl)
+            createTab(safeUrl, select = false)
+        }
+        switchTab(restoredTabs[savedIndex.coerceIn(0, restoredTabs.lastIndex)])
+    }
+
+    private fun readStoredUrls(encoded: String): List<String> {
+        return try {
+            val json = JSONArray(encoded)
+            (0 until json.length()).map { json.optString(it, "") }
+        } catch (_: JSONException) {
+            emptyList()
+        }
+    }
+
+    private fun isRestorableUrl(url: String): Boolean {
+        if (url.isBlank()) return false
+        return try {
+            val uri = Uri.parse(url)
+            (uri.scheme.equals("http", ignoreCase = true) ||
+                uri.scheme.equals("https", ignoreCase = true)) && !uri.host.isNullOrBlank()
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    private fun saveSession() {
+        val urls = JSONArray()
+        tabs.forEach { urls.put(it.url) }
+        val activeIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
+        sessionPreferences.edit()
+            .putString(KEY_TAB_URLS, urls.toString())
+            .putInt(KEY_ACTIVE_TAB, activeIndex)
+            .apply()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putStringArrayList(STATE_TAB_URLS, ArrayList(tabs.map { it.url }))
+        outState.putInt(STATE_ACTIVE_TAB, tabs.indexOf(activeTab).coerceAtLeast(0))
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onPause() {
+        saveSession()
+        super.onPause()
+    }
+
+    private fun destroyWebView(webView: WebView) {
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.stopLoading()
+        webView.destroy()
+    }
+
     override fun onDestroy() {
-        tabs.forEach { it.webView.destroy() }
+        saveSession()
+        tabs.forEach { destroyWebView(it.webView) }
         tabs.clear()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val KEY_TAB_URLS = "tab_urls"
+        const val KEY_ACTIVE_TAB = "active_tab"
+        const val STATE_TAB_URLS = "state_tab_urls"
+        const val STATE_ACTIVE_TAB = "state_active_tab"
     }
 }
